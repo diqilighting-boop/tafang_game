@@ -1,0 +1,1105 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>防御者之战 - 塔防游戏</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+        
+        body {
+            background: linear-gradient(135deg, #1a2a6c, #b21f1f, #fdbb2d);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+            color: #fff;
+        }
+        
+        .game-container {
+            width: 1000px;
+            background: rgba(0, 0, 0, 0.8);
+            border-radius: 15px;
+            overflow: hidden;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.5);
+            display: flex;
+            flex-direction: column;
+        }
+        
+        .game-header {
+            padding: 15px 20px;
+            background: rgba(0, 0, 0, 0.7);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-bottom: 2px solid #ff7700;
+        }
+        
+        .game-title {
+            font-size: 28px;
+            font-weight: bold;
+            color: #ff7700;
+            text-shadow: 0 0 10px rgba(255, 119, 0, 0.7);
+        }
+        
+        .stats {
+            display: flex;
+            gap: 20px;
+        }
+        
+        .stat {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+        
+        .stat-value {
+            font-size: 24px;
+            font-weight: bold;
+            color: #ffcc00;
+        }
+        
+        .stat-label {
+            font-size: 14px;
+            color: #aaa;
+        }
+        
+        .game-body {
+            display: flex;
+            height: 600px;
+        }
+        
+        .game-map {
+            flex: 1;
+            position: relative;
+        }
+        
+        #game-canvas {
+            background: #222;
+            display: block;
+        }
+        
+        .game-sidebar {
+            width: 250px;
+            background: rgba(30, 30, 40, 0.9);
+            padding: 15px;
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+            overflow-y: auto;
+        }
+        
+        .section-title {
+            color: #ff7700;
+            font-size: 18px;
+            margin-bottom: 10px;
+            padding-bottom: 5px;
+            border-bottom: 1px solid #444;
+        }
+        
+        .towers-container {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 10px;
+        }
+        
+        .tower-item {
+            background: linear-gradient(135deg, #2c3e50, #4a69bd);
+            border-radius: 8px;
+            padding: 10px;
+            text-align: center;
+            cursor: pointer;
+            transition: all 0.2s;
+            border: 2px solid transparent;
+        }
+        
+        .tower-item:hover {
+            transform: translateY(-3px);
+            border-color: #ff7700;
+            box-shadow: 0 0 15px rgba(255, 119, 0, 0.5);
+        }
+        
+        .tower-item.selected {
+            border-color: #ffcc00;
+            background: linear-gradient(135deg, #34495e, #546de5);
+        }
+        
+        .tower-icon {
+            font-size: 24px;
+            margin-bottom: 5px;
+        }
+        
+        .tower-name {
+            font-size: 14px;
+            font-weight: bold;
+            margin-bottom: 3px;
+        }
+        
+        .tower-cost {
+            font-size: 12px;
+            color: #ffcc00;
+        }
+        
+        .upgrades-container {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+        
+        .upgrade-btn {
+            background: linear-gradient(135deg, #127c52, #20bf6b);
+            border: none;
+            color: white;
+            padding: 8px 12px;
+            border-radius: 5px;
+            cursor: pointer;
+            font-weight: bold;
+            transition: all 0.2s;
+        }
+        
+        .upgrade-btn:hover {
+            background: linear-gradient(135deg, #0d5c3c, #18a05c);
+            transform: translateY(-2px);
+        }
+        
+        .upgrade-btn:disabled {
+            background: #555;
+            cursor: not-allowed;
+            transform: none;
+        }
+        
+        .game-controls {
+            display: flex;
+            gap: 10px;
+        }
+        
+        .control-btn {
+            flex: 1;
+            padding: 10px;
+            border: none;
+            border-radius: 5px;
+            font-weight: bold;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+        
+        .start-btn {
+            background: linear-gradient(135deg, #0560c4, #2d86ff);
+            color: white;
+        }
+        
+        .start-btn:hover {
+            background: linear-gradient(135deg, #034a9c, #1a6ed3);
+        }
+        
+        .pause-btn {
+            background: linear-gradient(135deg, #b36e0e, #ff9f1a);
+            color: white;
+        }
+        
+        .pause-btn:hover {
+            background: linear-gradient(135deg, #8d580b, #e58c0f);
+        }
+        
+        .fast-btn {
+            background: linear-gradient(135deg, #a11a41, #e84393);
+            color: white;
+        }
+        
+        .fast-btn:hover {
+            background: linear-gradient(135deg, #7c1533, #cf3a82);
+        }
+        
+        .enemies-container {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+        
+        .enemy-info {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            padding: 5px;
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 5px;
+        }
+        
+        .enemy-color {
+            width: 20px;
+            height: 20px;
+            border-radius: 50%;
+        }
+        
+        .enemy-details {
+            flex: 1;
+            font-size: 12px;
+        }
+        
+        .game-footer {
+            padding: 15px;
+            background: rgba(0, 0, 0, 0.7);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-top: 2px solid #ff7700;
+        }
+        
+        .message-box {
+            font-size: 14px;
+            color: #ffcc00;
+        }
+        
+        .instructions {
+            font-size: 12px;
+            color: #aaa;
+        }
+        
+        .game-dialog {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            background: rgba(0, 0, 0, 0.9);
+            border: 2px solid #ff7700;
+            border-radius: 10px;
+            padding: 20px;
+            text-align: center;
+            z-index: 100;
+            display: none;
+        }
+        
+        .dialog-title {
+            font-size: 24px;
+            color: #ff7700;
+            margin-bottom: 15px;
+        }
+        
+        .dialog-message {
+            margin-bottom: 20px;
+            line-height: 1.5;
+        }
+        
+        .dialog-btn {
+            padding: 10px 20px;
+            background: linear-gradient(135deg, #0560c4, #2d86ff);
+            border: none;
+            color: white;
+            border-radius: 5px;
+            cursor: pointer;
+            font-weight: bold;
+            transition: all 0.2s;
+        }
+        
+        .dialog-btn:hover {
+            background: linear-gradient(135deg, #034a9c, #1a6ed3);
+        }
+    </style>
+</head>
+<body>
+    <div class="game-container">
+        <div class="game-header">
+            <div class="game-title">防御者之战</div>
+            <div class="stats">
+                <div class="stat">
+                    <div class="stat-value" id="coins">500</div>
+                    <div class="stat-label">金币</div>
+                </div>
+                <div class="stat">
+                    <div class="stat-value" id="lives">20</div>
+                    <div class="stat-label">生命值</div>
+                </div>
+                <div class="stat">
+                    <div class="stat-value" id="wave">0</div>
+                    <div class="stat-label">波次</div>
+                </div>
+                <div class="stat">
+                    <div class="stat-value" id="score">0</div>
+                    <div class="stat-label">得分</div>
+                </div>
+            </div>
+        </div>
+        
+        <div class="game-body">
+            <div class="game-map">
+                <canvas id="game-canvas" width="750" height="600"></canvas>
+                
+                <div class="game-dialog" id="game-dialog">
+                    <div class="dialog-title" id="dialog-title">游戏结束</div>
+                    <div class="dialog-message" id="dialog-message"></div>
+                    <button class="dialog-btn" id="dialog-btn">重新开始</button>
+                </div>
+            </div>
+            
+            <div class="game-sidebar">
+                <div class="towers-section">
+                    <div class="section-title">防御塔</div>
+                    <div class="towers-container">
+                        <div class="tower-item" data-type="arrow">
+                            <div class="tower-icon">🏹</div>
+                            <div class="tower-name">箭塔</div>
+                            <div class="tower-cost">100金币</div>
+                        </div>
+                        <div class="tower-item" data-type="cannon">
+                            <div class="tower-icon">💣</div>
+                            <div class="tower-name">加农炮</div>
+                            <div class="tower-cost">200金币</div>
+                        </div>
+                        <div class="tower-item" data-type="magic">
+                            <div class="tower-icon">🔮</div>
+                            <div class="tower-name">魔法塔</div>
+                            <div class="tower-cost">300金币</div>
+                        </div>
+                        <div class="tower-item" data-type="ice">
+                            <div class="tower-icon">❄️</div>
+                            <div class="tower-name">冰霜塔</div>
+                            <div class="tower-cost">250金币</div>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="upgrades-section">
+                    <div class="section-title">升级</div>
+                    <div class="upgrades-container">
+                        <button class="upgrade-btn" id="damage-upgrade">提升伤害 (100金)</button>
+                        <button class="upgrade-btn" id="range-upgrade">提升范围 (80金)</button>
+                        <button class="upgrade-btn" id="speed-upgrade">提升速度 (120金)</button>
+                        <button class="upgrade-btn" id="sell-tower">出售塔 (半价)</button>
+                    </div>
+                </div>
+                
+                <div class="controls-section">
+                    <div class="section-title">游戏控制</div>
+                    <div class="game-controls">
+                        <button class="control-btn start-btn" id="start-wave">开始波次</button>
+                        <button class="control-btn pause-btn" id="pause-btn">暂停</button>
+                        <button class="control-btn fast-btn" id="fast-btn">加速</button>
+                    </div>
+                </div>
+                
+                <div class="enemies-section">
+                    <div class="section-title">敌人信息</div>
+                    <div class="enemies-container">
+                        <div class="enemy-info">
+                            <div class="enemy-color" style="background-color: #ff6b6b;"></div>
+                            <div class="enemy-details">普通敌人 - 速度: 中等, 生命值: 100</div>
+                        </div>
+                        <div class="enemy-info">
+                            <div class="enemy-color" style="background-color: #ff9ff3;"></div>
+                            <div class="enemy-details">快速敌人 - 速度: 快, 生命值: 70</div>
+                        </div>
+                        <div class="enemy-info">
+                            <div class="enemy-color" style="background-color: #feca57;"></div>
+                            <div class="enemy-details">重型敌人 - 速度: 慢, 生命值: 300</div>
+                        </div>
+                        <div class="enemy-info">
+                            <div class="enemy-color" style="background-color: #48dbfb;"></div>
+                            <div class="enemy-details">飞行敌人 - 速度: 中等, 生命值: 150</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <div class="game-footer">
+            <div class="message-box" id="message">准备开始游戏！选择防御塔放置在道路上...</div>
+            <div class="instructions">提示: 点击空位放置塔，点击已放置的塔进行升级或出售</div>
+        </div>
+    </div>
+
+    <script>
+        // 游戏状态和配置
+        const gameState = {
+            paused: false,
+            gameOver: false,
+            fastMode: false,
+            coins: 500,
+            lives: 20,
+            wave: 0,
+            score: 0,
+            selectedTowerType: null,
+            selectedTower: null,
+            towers: [],
+            enemies: [],
+            projectiles: [],
+            path: [],
+            enemySpawnRate: 1000,
+            lastSpawn: 0
+        };
+
+        // 防御塔类型和属性
+        const towerTypes = {
+            arrow: {
+                name: "箭塔",
+                cost: 100,
+                color: "#1dd1a1",
+                range: 150,
+                damage: 20,
+                fireRate: 1000,
+                projectileSpeed: 5,
+                projectileColor: "#10ac84"
+            },
+            cannon: {
+                name: "加农炮",
+                cost: 200,
+                color: "#ff9f43",
+                range: 200,
+                damage: 40,
+                fireRate: 2000,
+                projectileSpeed: 3,
+                projectileColor: "#ff9f43"
+            },
+            magic: {
+                name: "魔法塔",
+                cost: 300,
+                color: "#8e44ad",
+                range: 180,
+                damage: 25,
+                fireRate: 800,
+                projectileSpeed: 7,
+                projectileColor: "#9b59b6"
+            },
+            ice: {
+                name: "冰霜塔",
+                cost: 250,
+                color: "#48dbfb",
+                range: 160,
+                damage: 10,
+                fireRate: 1500,
+                projectileSpeed: 4,
+                projectileColor: "#00a8ff",
+                slowEffect: 0.5
+            }
+        };
+
+        // 敌人类型和属性
+        const enemyTypes = [
+            {
+                type: "normal",
+                health: 100,
+                speed: 1.5,
+                color: "#ff6b6b",
+                value: 10,
+                spawnChance: 0.6
+            },
+            {
+                type: "fast",
+                health: 70,
+                speed: 2.5,
+                color: "#ff9ff3",
+                value: 15,
+                spawnChance: 0.2
+            },
+            {
+                type: "tank",
+                health: 300,
+                speed: 0.8,
+                color: "#feca57",
+                value: 25,
+                spawnChance: 0.15
+            },
+            {
+                type: "flying",
+                health: 150,
+                speed: 1.8,
+                color: "#48dbfb",
+                value: 20,
+                spawnChance: 0.05
+            }
+        ];
+
+        // 初始化Canvas
+        const canvas = document.getElementById('game-canvas');
+        const ctx = canvas.getContext('2d');
+
+        // 生成游戏路径
+        function generatePath() {
+            gameState.path = [
+                {x: 0, y: 300},
+                {x: 200, y: 300},
+                {x: 200, y: 150},
+                {x: 400, y: 150},
+                {x: 400, y: 400},
+                {x: 600, y: 400},
+                {x: 600, y: 250},
+                {x: 750, y: 250}
+            ];
+        }
+
+        // 绘制游戏地图和路径
+        function drawMap() {
+            // 绘制背景
+            ctx.fillStyle = '#222';
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+            
+            // 绘制路径
+            ctx.strokeStyle = '#333';
+            ctx.lineWidth = 40;
+            ctx.beginPath();
+            ctx.moveTo(gameState.path[0].x, gameState.path[0].y);
+            for (let i = 1; i < gameState.path.length; i++) {
+                ctx.lineTo(gameState.path[i].x, gameState.path[i].y);
+            }
+            ctx.stroke();
+            
+            // 绘制路径轮廓
+            ctx.strokeStyle = '#666';
+            ctx.lineWidth = 2;
+            ctx.beginPath();
+            ctx.moveTo(gameState.path[0].x, gameState.path[0].y);
+            for (let i = 1; i < gameState.path.length; i++) {
+                ctx.lineTo(gameState.path[i].x, gameState.path[i].y);
+            }
+            ctx.stroke();
+            
+            // 绘制起点和终点
+            ctx.fillStyle = '#10ac84';
+            ctx.beginPath();
+            ctx.arc(gameState.path[0].x, gameState.path[0].y, 10, 0, Math.PI * 2);
+            ctx.fill();
+            
+            ctx.fillStyle = '#ff6b6b';
+            ctx.beginPath();
+            ctx.arc(gameState.path[gameState.path.length - 1].x, gameState.path[gameState.path.length - 1].y, 10, 0, Math.PI * 2);
+            ctx.fill();
+        }
+
+        // 绘制防御塔
+        function drawTowers() {
+            gameState.towers.forEach(tower => {
+                // 绘制范围圈（如果被选中）
+                if (gameState.selectedTower === tower) {
+                    ctx.beginPath();
+                    ctx.arc(tower.x, tower.y, tower.range, 0, Math.PI * 2);
+                    ctx.strokeStyle = 'rgba(255, 255, 255, 0.5)';
+                    ctx.stroke();
+                }
+                
+                // 绘制塔基
+                ctx.fillStyle = '#444';
+                ctx.beginPath();
+                ctx.arc(tower.x, tower.y, 20, 0, Math.PI * 2);
+                ctx.fill();
+                
+                // 绘制塔身
+                ctx.fillStyle = tower.color;
+                ctx.beginPath();
+                ctx.arc(tower.x, tower.y, 15, 0, Math.PI * 2);
+                ctx.fill();
+                
+                // 绘制塔等级
+                if (tower.level > 1) {
+                    ctx.fillStyle = '#ffcc00';
+                    ctx.font = '12px Arial';
+                    ctx.textAlign = 'center';
+                    ctx.textBaseline = 'middle';
+                    ctx.fillText(tower.level, tower.x, tower.y);
+                }
+            });
+        }
+
+        // 绘制敌人
+        function drawEnemies() {
+            gameState.enemies.forEach(enemy => {
+                // 绘制敌人
+                ctx.fillStyle = enemy.color;
+                ctx.beginPath();
+                ctx.arc(enemy.x, enemy.y, 15, 0, Math.PI * 2);
+                ctx.fill();
+                
+                // 绘制生命条
+                const healthPercent = enemy.health / enemy.maxHealth;
+                ctx.fillStyle = '#ff6b6b';
+                ctx.fillRect(enemy.x - 15, enemy.y - 25, 30, 5);
+                ctx.fillStyle = '#10ac84';
+                ctx.fillRect(enemy.x - 15, enemy.y - 25, 30 * healthPercent, 5);
+            });
+        }
+
+        // 绘制炮弹/子弹
+        function drawProjectiles() {
+            gameState.projectiles.forEach(projectile => {
+                ctx.fillStyle = projectile.color;
+                ctx.beginPath();
+                ctx.arc(projectile.x, projectile.y, 5, 0, Math.PI * 2);
+                ctx.fill();
+            });
+        }
+
+        // 生成敌人
+        function spawnEnemy() {
+            const now = Date.now();
+            if (now - gameState.lastSpawn < gameState.enemySpawnRate) return;
+            
+            gameState.lastSpawn = now;
+            
+            // 根据概率随机选择敌人类型
+            const rand = Math.random();
+            let cumulativeChance = 0;
+            let enemyType = enemyTypes[0];
+            
+            for (const type of enemyTypes) {
+                cumulativeChance += type.spawnChance;
+                if (rand <= cumulativeChance) {
+                    enemyType = type;
+                    break;
+                }
+            }
+            
+            gameState.enemies.push({
+                type: enemyType.type,
+                health: enemyType.health,
+                maxHealth: enemyType.health,
+                speed: enemyType.speed,
+                color: enemyType.color,
+                value: enemyType.value,
+                x: gameState.path[0].x,
+                y: gameState.path[0].y,
+                pathIndex: 0,
+                slowTime: 0
+            });
+        }
+
+        // 更新敌人位置
+        function updateEnemies() {
+            for (let i = gameState.enemies.length - 1; i >= 0; i--) {
+                const enemy = gameState.enemies[i];
+                
+                // 检查是否到达终点
+                if (enemy.pathIndex >= gameState.path.length - 1) {
+                    gameState.lives--;
+                    gameState.enemies.splice(i, 1);
+                    updateUI();
+                    if (gameState.lives <= 0) {
+                        endGame(false);
+                    }
+                    continue;
+                }
+                
+                // 更新减速效果
+                let currentSpeed = enemy.speed;
+                if (enemy.slowTime > 0) {
+                    currentSpeed *= 0.5;
+                    enemy.slowTime--;
+                }
+                
+                // 获取当前目标点
+                const targetX = gameState.path[enemy.pathIndex + 1].x;
+                const targetY = gameState.path[enemy.pathIndex + 1].y;
+                
+                // 计算方向
+                const dx = targetX - enemy.x;
+                const dy = targetY - enemy.y;
+                const distance = Math.sqrt(dx * dx + dy * dy);
+                
+                // 移动敌人
+                if (distance > currentSpeed) {
+                    enemy.x += (dx / distance) * currentSpeed;
+                    enemy.y += (dy / distance) * currentSpeed;
+                } else {
+                    enemy.x = targetX;
+                    enemy.y = targetY;
+                    enemy.pathIndex++;
+                }
+            }
+        }
+
+        // 更新炮弹位置并检测碰撞
+        function updateProjectiles() {
+            for (let i = gameState.projectiles.length - 1; i >= 0; i--) {
+                const projectile = gameState.projectiles[i];
+                const tower = projectile.tower;
+                const enemy = projectile.target;
+                
+                // 如果目标已经死亡或超出范围，移除炮弹
+                if (!enemy || enemy.health <= 0) {
+                    gameState.projectiles.splice(i, 1);
+                    continue;
+                }
+                
+                // 计算方向
+                const dx = enemy.x - projectile.x;
+                const dy = enemy.y - projectile.y;
+                const distance = Math.sqrt(dx * dx + dy * dy);
+                
+                // 移动炮弹
+                if (distance > projectile.speed) {
+                    projectile.x += (dx / distance) * projectile.speed;
+                    projectile.y += (dy / distance) * projectile.speed;
+                } else {
+                    // 击中目标
+                    enemy.health -= tower.damage;
+                    
+                    // 应用减速效果（如果是冰塔）
+                    if (tower.slowEffect) {
+                        enemy.slowTime = 100;
+                    }
+                    
+                    // 移除炮弹
+                    gameState.projectiles.splice(i, 1);
+                    
+                    // 检查敌人是否死亡
+                    if (enemy.health <= 0) {
+                        gameState.coins += enemy.value;
+                        gameState.score += enemy.value;
+                        updateUI();
+                        
+                        // 从数组中移除敌人
+                        const index = gameState.enemies.indexOf(enemy);
+                        if (index !== -1) {
+                            gameState.enemies.splice(index, 1);
+                        }
+                    }
+                }
+            }
+        }
+
+        // 更新防御塔攻击
+        function updateTowers() {
+            const now = Date.now();
+            
+            gameState.towers.forEach(tower => {
+                // 检查冷却时间
+                if (now - tower.lastFire < tower.fireRate) return;
+                
+                // 寻找范围内的敌人
+                let closestEnemy = null;
+                let closestDistance = tower.range;
+                
+                gameState.enemies.forEach(enemy => {
+                    const dx = enemy.x - tower.x;
+                    const dy = enemy.y - tower.y;
+                    const distance = Math.sqrt(dx * dx + dy * dy);
+                    
+                    if (distance < closestDistance) {
+                        closestDistance = distance;
+                        closestEnemy = enemy;
+                    }
+                });
+                
+                // 如果找到敌人，发射炮弹
+                if (closestEnemy) {
+                    tower.lastFire = now;
+                    
+                    gameState.projectiles.push({
+                        x: tower.x,
+                        y: tower.y,
+                        target: closestEnemy,
+                        speed: tower.projectileSpeed,
+                        color: tower.projectileColor,
+                        tower: tower
+                    });
+                }
+            });
+        }
+
+        // 开始新一波敌人
+        function startWave() {
+            if (gameState.gameOver) return;
+            
+            gameState.wave++;
+            updateUI();
+            
+            // 每波增加敌人数量和速度
+            const enemyCount = 10 + gameState.wave * 2;
+            gameState.enemySpawnRate = 1000 - Math.min(800, gameState.wave * 50);
+            
+            // 生成敌人
+            let spawned = 0;
+            const spawnInterval = setInterval(() => {
+                if (spawned >= enemyCount || gameState.gameOver) {
+                    clearInterval(spawnInterval);
+                    return;
+                }
+                
+                spawnEnemy();
+                spawned++;
+            }, gameState.enemySpawnRate);
+            
+            document.getElementById('message').textContent = `第 ${gameState.wave} 波敌人来袭！`;
+        }
+
+        // 更新UI显示
+        function updateUI() {
+            document.getElementById('coins').textContent = gameState.coins;
+            document.getElementById('lives').textContent = gameState.lives;
+            document.getElementById('wave').textContent = gameState.wave;
+            document.getElementById('score').textContent = gameState.score;
+        }
+
+        // 游戏结束
+        function endGame(victory) {
+            gameState.gameOver = true;
+            gameState.paused = true;
+            
+            const dialog = document.getElementById('game-dialog');
+            const title = document.getElementById('dialog-title');
+            const message = document.getElementById('dialog-message');
+            const btn = document.getElementById('dialog-btn');
+            
+            if (victory) {
+                title.textContent = "胜利！";
+                message.textContent = `恭喜你成功防御了所有敌人！最终得分: ${gameState.score}`;
+            } else {
+                title.textContent = "游戏结束";
+                message.textContent = `你未能抵挡敌人的进攻。最终得分: ${gameState.score}`;
+            }
+            
+            btn.textContent = "重新开始";
+            dialog.style.display = "block";
+        }
+
+        // 游戏主循环
+        function gameLoop() {
+            if (gameState.paused) return;
+            
+            drawMap();
+            
+            if (!gameState.gameOver) {
+                updateEnemies();
+                updateProjectiles();
+                updateTowers();
+                
+                // 检查是否所有敌人都被消灭
+                if (gameState.enemies.length === 0 && gameState.wave > 0 && gameState.wave % 5 !== 0) {
+                    document.getElementById('message').textContent = `第 ${gameState.wave} 波敌人已被消灭！准备下一波。`;
+                }
+                
+                // 每5波奖励玩家
+                if (gameState.wave > 0 && gameState.wave % 5 === 0 && gameState.enemies.length === 0) {
+                    gameState.coins += 200;
+                    gameState.lives += 5;
+                    updateUI();
+                    document.getElementById('message').textContent = `恭喜完成 ${gameState.wave} 波！获得200金币和5点生命值奖励！`;
+                }
+            }
+            
+            drawTowers();
+            drawEnemies();
+            drawProjectiles();
+            
+            // 设置下一个动画帧
+            const speed = gameState.fastMode ? 2 : 1;
+            setTimeout(() => requestAnimationFrame(gameLoop), 1000 / (30 * speed));
+        }
+
+        // 初始化游戏
+        function initGame() {
+            generatePath();
+            updateUI();
+            
+            // 事件监听器 - 选择塔类型
+            document.querySelectorAll('.tower-item').forEach(item => {
+                item.addEventListener('click', () => {
+                    document.querySelectorAll('.tower-item').forEach(i => i.classList.remove('selected'));
+                    item.classList.add('selected');
+                    gameState.selectedTowerType = item.getAttribute('data-type');
+                    document.getElementById('message').textContent = `已选择: ${towerTypes[gameState.selectedTowerType].name} - 点击地图放置`;
+                });
+            });
+            
+            // 事件监听器 - 放置塔
+            canvas.addEventListener('click', (e) => {
+                if (gameState.gameOver) return;
+                
+                const rect = canvas.getBoundingClientRect();
+                const x = e.clientX - rect.left;
+                const y = e.clientY - rect.top;
+                
+                // 如果选择了塔类型，尝试放置塔
+                if (gameState.selectedTowerType) {
+                    // 检查是否有足够的金币
+                    const towerCost = towerTypes[gameState.selectedTowerType].cost;
+                    if (gameState.coins < towerCost) {
+                        document.getElementById('message').textContent = "金币不足！";
+                        return;
+                    }
+                    
+                    // 检查是否在路径上
+                    let onPath = false;
+                    ctx.lineWidth = 40;
+                    for (let i = 0; i < gameState.path.length - 1; i++) {
+                        const p1 = gameState.path[i];
+                        const p2 = gameState.path[i + 1];
+                        
+                        // 简化检查 - 实际应使用更精确的碰撞检测
+                        if (Math.abs(x - p1.x) < 20 && Math.abs(y - p1.y) < 20) {
+                            onPath = true;
+                            break;
+                        }
+                    }
+                    
+                    if (onPath) {
+                        document.getElementById('message').textContent = "不能在路径上放置塔！";
+                        return;
+                    }
+                    
+                    // 检查是否与其他塔重叠
+                    for (const tower of gameState.towers) {
+                        const dx = tower.x - x;
+                        const dy = tower.y - y;
+                        const distance = Math.sqrt(dx * dx + dy * dy);
+                        
+                        if (distance < 40) {
+                            document.getElementById('message').textContent = "此处已有塔！";
+                            return;
+                        }
+                    }
+                    
+                    // 放置塔
+                    gameState.coins -= towerCost;
+                    updateUI();
+                    
+                    const tower = {
+                        ...towerTypes[gameState.selectedTowerType],
+                        x: x,
+                        y: y,
+                        lastFire: 0,
+                        level: 1
+                    };
+                    
+                    gameState.towers.push(tower);
+                    document.getElementById('message').textContent = `已放置 ${tower.name}`;
+                    
+                    // 取消选择
+                    gameState.selectedTowerType = null;
+                    document.querySelectorAll('.tower-item').forEach(i => i.classList.remove('selected'));
+                } else {
+                    // 选择已放置的塔
+                    gameState.selectedTower = null;
+                    
+                    for (const tower of gameState.towers) {
+                        const dx = tower.x - x;
+                        const dy = tower.y - y;
+                        const distance = Math.sqrt(dx * dx + dy * dy);
+                        
+                        if (distance < 20) {
+                            gameState.selectedTower = tower;
+                            document.getElementById('message').textContent = `已选择 ${tower.name} - 等级 ${tower.level}`;
+                            break;
+                        }
+                    }
+                }
+            });
+            
+            // 事件监听器 - 升级按钮
+            document.getElementById('damage-upgrade').addEventListener('click', () => {
+                if (!gameState.selectedTower) return;
+                
+                const cost = 100;
+                if (gameState.coins < cost) {
+                    document.getElementById('message').textContent = "金币不足！";
+                    return;
+                }
+                
+                gameState.coins -= cost;
+                gameState.selectedTower.damage += 10;
+                gameState.selectedTower.level++;
+                updateUI();
+                document.getElementById('message').textContent = `已升级 ${gameState.selectedTower.name} 伤害！`;
+            });
+            
+            document.getElementById('range-upgrade').addEventListener('click', () => {
+                if (!gameState.selectedTower) return;
+                
+                const cost = 80;
+                if (gameState.coins < cost) {
+                    document.getElementById('message').textContent = "金币不足！";
+                    return;
+                }
+                
+                gameState.coins -= cost;
+                gameState.selectedTower.range += 20;
+                gameState.selectedTower.level++;
+                updateUI();
+                document.getElementById('message').textContent = `已升级 ${gameState.selectedTower.name} 范围！`;
+            });
+            
+            document.getElementById('speed-upgrade').addEventListener('click', () => {
+                if (!gameState.selectedTower) return;
+                
+                const cost = 120;
+                if (gameState.coins < cost) {
+                    document.getElementById('message').textContent = "金币不足！";
+                    return;
+                }
+                
+                gameState.coins -= cost;
+                gameState.selectedTower.fireRate = Math.max(300, gameState.selectedTower.fireRate - 100);
+                gameState.selectedTower.level++;
+                updateUI();
+                document.getElementById('message').textContent = `已升级 ${gameState.selectedTower.name} 攻击速度！`;
+            });
+            
+            document.getElementById('sell-tower').addEventListener('click', () => {
+                if (!gameState.selectedTower) return;
+                
+                const refund = Math.floor(towerTypes[gameState.selectedTower.type].cost * 0.5);
+                gameState.coins += refund;
+                
+                const index = gameState.towers.indexOf(gameState.selectedTower);
+                if (index !== -1) {
+                    gameState.towers.splice(index, 1);
+                }
+                
+                gameState.selectedTower = null;
+                updateUI();
+                document.getElementById('message').textContent = `已出售塔，获得 ${refund} 金币`;
+            });
+            
+            // 事件监听器 - 控制按钮
+            document.getElementById('start-wave').addEventListener('click', () => {
+                if (gameState.gameOver) return;
+                startWave();
+            });
+            
+            document.getElementById('pause-btn').addEventListener('click', () => {
+                gameState.paused = !gameState.paused;
+                document.getElementById('pause-btn').textContent = gameState.paused ? "继续" : "暂停";
+                document.getElementById('message').textContent = gameState.paused ? "游戏已暂停" : "游戏继续";
+            });
+            
+            document.getElementById('fast-btn').addEventListener('click', () => {
+                gameState.fastMode = !gameState.fastMode;
+                document.getElementById('fast-btn').textContent = gameState.fastMode ? "常速" : "加速";
+                document.getElementById('message').textContent = gameState.fastMode ? "游戏加速" : "游戏常速";
+            });
+            
+            // 事件监听器 - 重新开始按钮
+            document.getElementById('dialog-btn').addEventListener('click', () => {
+                // 重置游戏状态
+                gameState.paused = false;
+                gameState.gameOver = false;
+                gameState.fastMode = false;
+                gameState.coins = 500;
+                gameState.lives = 20;
+                gameState.wave = 0;
+                gameState.score = 0;
+                gameState.selectedTowerType = null;
+                gameState.selectedTower = null;
+                gameState.towers = [];
+                gameState.enemies = [];
+                gameState.projectiles = [];
+                
+                updateUI();
+                document.getElementById('game-dialog').style.display = "none";
+                document.getElementById('pause-btn').textContent = "暂停";
+                document.getElementById('fast-btn').textContent = "加速";
+                document.getElementById('message').textContent = "准备开始游戏！选择防御塔放置在道路上...";
+            });
+            
+            // 开始游戏循环
+            gameLoop();
+        }
+
+        // 页面加载完成后初始化游戏
+        window.addEventListener('load', initGame);
+    </script>
+</body>
+</html>
